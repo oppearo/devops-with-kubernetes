@@ -12,11 +12,17 @@ spec:
       labels:
         app: ping-pong
     spec:
+      volumes:
+        - name: shared-volume
+          persistentVolumeClaim:
+              claimName: image-claim
       containers:
         - name: ping-pong
-          image: oppearo/ping-pong-go@sha256:676ee41d9186c4b82b4436b92e3d8edc5ad7b29cdde207c64d62c343a474015f
+          image: oppearo/ping-pong-go@sha256:94528ad263acf67b76aba917d7d3d276a8061ec28989b4ec8a6859b5df3877a6
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
               value: "3002"
-
+          volumeMounts:
+            - name: shared-volume
+              mountPath: /shared

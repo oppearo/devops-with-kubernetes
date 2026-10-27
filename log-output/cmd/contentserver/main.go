@@ -9,8 +9,6 @@ import (
 
 var filePath string
 
-
-
 func statusHandler(w http.ResponseWriter, r *http.Request) {
 	data, err := os.ReadFile(filePath)
 	if err != nil {
@@ -22,12 +20,19 @@ func statusHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	pingpongData, pingpongError := os.ReadFile("/shared/pingpong.txt")
+	if pingpongError != nil {
+		if os.IsNotExist(pingpongError) {
+			pingpongData = []byte("Ping / Pongs: 0\n")
+		} else {
+			http.Error(w, "Pingpong Tiedoston lukeminen epäonnistui", http.StatusInternalServerError)
+			return
+		}
+	}
+
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Write(data)
-}
-
-func handler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "Hi there, I love this! See /status")
+	w.Write(pingpongData)
 }
 
 func main() {
@@ -41,7 +46,7 @@ func main() {
 		filePath = "/shared/status.txt"
 	}
 
-	http.HandleFunc("/", handler)
+	http.HandleFunc("/", statusHandler)
 	http.HandleFunc("/status", statusHandler)
 
 	fmt.Printf("Server listening on port %s, reading from %s\n", port, filePath)

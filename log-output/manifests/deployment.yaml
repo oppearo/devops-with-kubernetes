@@ -14,17 +14,18 @@ spec:
     spec:
       volumes:
         - name: shared-volume
-          emptyDir: {}
+          persistentVolumeClaim:
+              claimName: image-claim
       containers:
         - name: log-output-generator
-          image: oppearo/log-output@sha256:2512ce9e4309fb287ad441e161907e7996d6fd6a0fd451b91ed6efe2166c51b2
+          image: oppearo/log-output@sha256:58ef87d240511bc94398dd7f03f3cf73834439cf7f529c7a3194a70128aa2020
           command: ["/bin/generator"]
           imagePullPolicy: IfNotPresent
           volumeMounts:
             - name: shared-volume
               mountPath: /shared
         - name: log-output-contentserver
-          image: oppearo/log-output@sha256:2512ce9e4309fb287ad441e161907e7996d6fd6a0fd451b91ed6efe2166c51b2
+          image: oppearo/log-output@sha256:58ef87d240511bc94398dd7f03f3cf73834439cf7f529c7a3194a70128aa2020
           command: ["/bin/contentserver"]
           imagePullPolicy: IfNotPresent
           env:
