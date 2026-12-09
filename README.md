@@ -16,3 +16,4 @@ This repository is for returning assignments for the MOOC.fi [DevOps with Kubern
 - [1.9.](https://github.com/oppearo/devops-with-kubernetes/tree/1.9/ping-pong)
 - [1.10.](https://github.com/oppearo/devops-with-kubernetes/tree/1.10/log-output)
 - [1.11.](https://github.com/oppearo/devops-with-kubernetes/tree/1.11/pvc-manifests)
+- [1.12.](https://github.com/oppearo/devops-with-kubernetes/tree/1.12/todo-app)
