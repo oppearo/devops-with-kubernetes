@@ -4,6 +4,8 @@ metadata:
   name: todo-app-dep
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: todo-app
@@ -12,10 +14,17 @@ spec:
       labels:
         app: todo-app
     spec:
+      volumes:
+        - name: todo-app-volume
+          persistentVolumeClaim:
+            claimName: todo-app-pv-claim
       containers:
         - name: todo-app
-          image: oppearo/todo-app-go@sha256:0f49a823a69d125eab973e8b7cd462c2523ec30f7aa7bdd1e7db96af77cca876
+          image: oppearo/todo-app-go@sha256:0f3286a3ce298f306ebdbb3d0d476e3f5e163361be4a2dd665527d48b19c9460
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
               value: "3001"
+          volumeMounts:
+            - name: todo-app-volume
+              mountPath: /todo-app-data
