@@ -20,7 +20,7 @@ spec:
             claimName: todo-app-pv-claim
       containers:
         - name: todo-app
-          image: oppearo/todo-app-go@sha256:0f3286a3ce298f306ebdbb3d0d476e3f5e163361be4a2dd665527d48b19c9460
+          image: oppearo/todo-app-go@sha256:4696b3e20847eab7a41063dafd39621dc18f8ee50524e3729fcf596e93cfeb91
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT

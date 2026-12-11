@@ -4,12 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Todo App</title>
+  <link rel="stylesheet" href="todo.css">
 </head>
 <body>
   <main>
     <h1>Todo App</h1>
-    <img src="/image.jpg" alt="Random photo from Lorem Picsum" width="1200" height="1200"
-         style="max-width: 100%; height: auto">
+    <img src="image.jpg" alt="Random photo from Lorem Picsum" width="1200" height="1200">
+    <div class="todo-entry">
+      <input type="text" maxlength="140" aria-label="New todo (max 140 characters)"
+             placeholder="Enter a new todo (max 140 characters)">
+      <button type="button">Send</button>
+    </div>
+    <h2>Todos</h2>
+    <ul>
+      {{range .}}
+      <li>{{.}}</li>
+      {{end}}
+    </ul>
   </main>
   <footer>DevOps with Kubernetes 2026</footer>
 </body>

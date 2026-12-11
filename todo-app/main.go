@@ -1,8 +1,9 @@
 package main
 
 import (
-	_ "embed"
+	"embed"
 	"fmt"
+	"html/template"
 	"io"
 	"log"
 	"net/http"
@@ -14,18 +15,30 @@ import (
 
 const imageTTL = 10 * time.Minute
 
-//go:embed html/todo.html
-var todoPage string
+//go:embed html/todo.html html/todo.css
+var pageFiles embed.FS
+
+var todoPage = template.Must(template.ParseFS(pageFiles, "html/todo.html"))
 
 func newApp(imagePath string, client *http.Client) http.Handler {
 	cache := &imageCache{path: imagePath, client: client}
+	todos := []string{"Learn Kubernetes basics", "Deploy application to cluster", "Configure persistent volumes"}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		io.WriteString(w, todoPage)
+		if err := todoPage.Execute(w, todos); err != nil {
+			log.Printf("render todo page: %v", err)
+		}
+	})
+	mux.HandleFunc("GET /todo.css", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, pageFiles, "html/todo.css")
 	})
 	mux.HandleFunc("GET /image.jpg", cache.serveHTTP)
-	return mux
+
+	routes := http.NewServeMux()
+	routes.Handle("/todo/", http.StripPrefix("/todo", mux))
+	routes.Handle("/", mux)
+	return routes
 }
 
 type imageCache struct {

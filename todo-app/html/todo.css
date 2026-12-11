@@ -1,0 +1,80 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: clamp(1.5rem, 6vh, 2.5rem) 0.625rem 1rem;
+  font-family: "DM Sans", Arial, sans-serif;
+  color: #333;
+  text-align: center;
+}
+
+h1 {
+  margin: 0 0 1.375rem;
+  font-size: 2rem;
+}
+
+img {
+  display: block;
+  width: min(12.5rem, 75%, 32vh);
+  height: auto;
+  margin: 0 auto;
+  border-radius: 0.5rem;
+  box-shadow: 0 0.25rem 0.5rem #0002;
+}
+
+.todo-entry {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  max-width: 32rem;
+  margin: clamp(1.5rem, 8vh, 3.375rem) auto 0;
+}
+
+input, button {
+  border-radius: 0.25rem;
+  font: inherit;
+}
+
+input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.625rem;
+  border: 2px solid #4caf50;
+}
+
+button {
+  padding: 0.625rem 1.25rem;
+  border: 0;
+  background: #318139;
+  color: white;
+}
+
+h2 {
+  margin: 1.75rem 0 1.25rem;
+  font-size: 1.5rem;
+}
+
+ul {
+  display: grid;
+  gap: 0.625rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  text-align: left;
+}
+
+li {
+  padding: 0.9375rem;
+  border-left: 0.25rem solid #4caf50;
+  border-radius: 0.25rem;
+  background: #f9f9f9;
+  box-shadow: 0 0.125rem 0.25rem #0002;
+  overflow-wrap: anywhere;
+}
+
+footer {
+  margin-top: 2rem;
+  color: #555;
+}
