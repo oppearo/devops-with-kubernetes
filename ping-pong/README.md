@@ -1,45 +1,26 @@
 # Ping pong app
 
-## Create container
+- `GET /pingpong` increments the counter and returns a line such as `Ping / Pongs: 1`.
+- `GET /pings` returns the current number without incrementing it. Log output calls
+  this endpoint through the `ping-pong-svc` Service inside the cluster.
 
-Test locally with the following steps:
+The counter lives in memory and starts at zero whenever the process starts.
 
-```bash
-docker build --tag oppearo/ping-pong-go .
-docker volume create pingpong-data
-docker run 
-curl http://localhost:5000/pingpong
-```
+## Run locally
 
-Push to Docker Hub:
+From the `ping-pong` directory, start the app on port 3002.
 
 ```bash
-docker push oppearo/ping-pong-go
+PORT=3002 go run .
 ```
 
-## Example outputs
-
-In (localhost:8081/pingpong)[http://localhost:8081/pingpong]
-
-```text
-Ping / Pongs: 1
-```
-
-The amount of pings is read from "/shared/pingpong.txt" when starting the application.
-
-And output from curl and kubectl logs for the pod:
+In another terminal, check the counter before and after a ping.
 
 ```bash
-❯ curl localhost:8081/pingpong
-Ping / Pongs: 7%
-
-❯ kubectl logs ping-pong-dep-59bd949dfd-tsv29
-Server is running on port 3002
-Ping / Pongs: 1
-Ping / Pongs: 2
-Ping / Pongs: 3
-Ping / Pongs: 4
-Ping / Pongs: 5
-Ping / Pongs: 6
-Ping / Pongs: 7
+curl http://localhost:3002/pings
+curl http://localhost:3002/pingpong
+curl http://localhost:3002/pings
 ```
+
+See [Log output](../log-output/README.md#build-and-push-both-images)
+to publish both images to Docker Hub and deploy them in k3d.
