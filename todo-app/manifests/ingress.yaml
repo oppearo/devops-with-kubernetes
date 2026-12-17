@@ -6,7 +6,14 @@ spec:
   rules:
   - http:
       paths:
-      - path: /todo
+      - path: /todos
+        pathType: Prefix
+        backend:
+          service:
+            name: todo-backend-svc
+            port:
+              number: 3457
+      - path: /
         pathType: Prefix
         backend:
           service:

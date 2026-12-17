@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-backend-dep
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: todo-backend
+  template:
+    metadata:
+      labels:
+        app: todo-backend
+    spec:
+      containers:
+        - name: todo-backend
+          image: oppearo/todo-backend-go@sha256:615ecee99c1f59f59554b82f767e86f19be4a3536b1485eb2c9587af4a850ba3
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: PORT
+              value: "3003"

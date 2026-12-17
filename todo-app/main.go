@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"encoding/json"
 	"fmt"
 	"html/template"
 	"io"
@@ -20,11 +22,39 @@ var pageFiles embed.FS
 
 var todoPage = template.Must(template.ParseFS(pageFiles, "html/todo.html"))
 
-func newApp(imagePath string, client *http.Client) http.Handler {
+func fetchTodos(ctx context.Context, client *http.Client, url string) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status %s", resp.Status)
+	}
+
+	var todos []string
+	if err := json.NewDecoder(resp.Body).Decode(&todos); err != nil {
+		return nil, err
+	}
+	return todos, nil
+}
+
+func newApp(imagePath, backendURL string, client *http.Client) http.Handler {
 	cache := &imageCache{path: imagePath, client: client}
-	todos := []string{"Learn Kubernetes basics", "Deploy application to cluster", "Configure persistent volumes"}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		todos, err := fetchTodos(r.Context(), client, backendURL)
+		if err != nil {
+			log.Printf("fetch todos: %v", err)
+			http.Error(w, "Todos unavailable", http.StatusBadGateway)
+			return
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err := todoPage.Execute(w, todos); err != nil {
 			log.Printf("render todo page: %v", err)
@@ -35,10 +65,7 @@ func newApp(imagePath string, client *http.Client) http.Handler {
 	})
 	mux.HandleFunc("GET /image.jpg", cache.serveHTTP)
 
-	routes := http.NewServeMux()
-	routes.Handle("/todo/", http.StripPrefix("/todo", mux))
-	routes.Handle("/", mux)
-	return routes
+	return mux
 }
 
 type imageCache struct {
@@ -126,7 +153,11 @@ func main() {
 		port = "5000"
 	}
 
-	app := newApp("/todo-app-data/hourly.jpg", &http.Client{Timeout: 10 * time.Second})
+	backendURL := os.Getenv("TODO_BACKEND_URL")
+	if backendURL == "" {
+		backendURL = "http://localhost:3003/todos"
+	}
+	app := newApp("/todo-app-data/hourly.jpg", backendURL, &http.Client{Timeout: 10 * time.Second})
 	log.Printf("Server is running on port %s", port)
 	log.Fatal(http.ListenAndServe(":"+port, app))
 }

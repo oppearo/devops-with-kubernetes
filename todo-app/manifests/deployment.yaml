@@ -20,11 +20,13 @@ spec:
             claimName: todo-app-pv-claim
       containers:
         - name: todo-app
-          image: oppearo/todo-app-go@sha256:4696b3e20847eab7a41063dafd39621dc18f8ee50524e3729fcf596e93cfeb91
+          image: oppearo/todo-app-go@sha256:0a1311d9292a6781a2b3cd88c619f64f79ec3569f64bbd4b1862a024c1642785
           imagePullPolicy: IfNotPresent
           env:
             - name: PORT
               value: "3001"
+            - name: TODO_BACKEND_URL
+              value: "http://todo-backend-svc:3457/todos"
           volumeMounts:
             - name: todo-app-volume
               mountPath: /todo-app-data
