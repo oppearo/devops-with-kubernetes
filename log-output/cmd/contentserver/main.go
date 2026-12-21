@@ -36,9 +36,19 @@ func fetchCount(ctx context.Context, url string) (uint64, error) {
 	return strconv.ParseUint(strings.TrimSpace(string(body)), 10, 64)
 }
 
-func statusHandler(filePath, pingPongURL string) http.HandlerFunc {
+func statusHandler(filePath, pingPongURL, configMapEnvVar string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		data, err := os.ReadFile(filePath)
+		if err != nil {
+			if os.IsNotExist(err) {
+				http.Error(w, "Tiedostoa ei ole olemassa", http.StatusServiceUnavailable)
+				return
+			}
+			http.Error(w, "Tiedoston lukeminen epäonnistui", http.StatusInternalServerError)
+			return
+		}
+
+		configMapData, err := os.ReadFile("/etc/configmap/information.txt")
 		if err != nil {
 			if os.IsNotExist(err) {
 				http.Error(w, "Tiedostoa ei ole olemassa", http.StatusServiceUnavailable)
@@ -56,6 +66,8 @@ func statusHandler(filePath, pingPongURL string) http.HandlerFunc {
 		}
 
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		fmt.Fprintf(w, "file content: %s\n", strings.TrimSpace(string(configMapData)))
+		fmt.Fprintf(w, "env variable: MESSAGE=%s\n", configMapEnvVar)
 		fmt.Fprintf(w, "%sPing / Pongs: %d\n", data, count)
 	}
 }
@@ -74,7 +86,11 @@ func main() {
 	if pingPongURL == "" {
 		pingPongURL = "http://localhost:3002/pings"
 	}
+	configMapEnvVar := os.Getenv("MESSAGE")
+	if configMapEnvVar == "" {
+		configMapEnvVar = "MESSAGE not set"
+	}
 
 	fmt.Printf("Server listening on port %s, reading from %s\n", port, filePath)
-	log.Fatal(http.ListenAndServe(":"+port, statusHandler(filePath, pingPongURL)))
+	log.Fatal(http.ListenAndServe(":"+port, statusHandler(filePath, pingPongURL, configMapEnvVar)))
 }

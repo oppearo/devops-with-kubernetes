@@ -16,16 +16,19 @@ spec:
       volumes:
         - name: status
           emptyDir: {}
+        - name: config-volume
+          configMap:
+            name: log-output-configmap
       containers:
         - name: log-output-generator
-          image: oppearo/log-output@sha256:dec6927e257abb690f302ef0eece977f9d4fb61e3659a1315ab83e83dbce5915
+          image: oppearo/log-output@sha256:83f7a0d015d7479b717a54ddf5f9fc39ab1e8baadad57289af4e5b84bc885c40
           command: ["/bin/generator"]
           imagePullPolicy: IfNotPresent
           volumeMounts:
             - name: status
               mountPath: /shared
         - name: log-output-contentserver
-          image: oppearo/log-output@sha256:dec6927e257abb690f302ef0eece977f9d4fb61e3659a1315ab83e83dbce5915
+          image: oppearo/log-output@sha256:83f7a0d015d7479b717a54ddf5f9fc39ab1e8baadad57289af4e5b84bc885c40
           command: ["/bin/contentserver"]
           imagePullPolicy: IfNotPresent
           env:
@@ -33,6 +36,13 @@ spec:
               value: "3000"
             - name: PING_PONG_URL
               value: "http://ping-pong-svc:2346/pings"
+            - name: MESSAGE
+              valueFrom:
+                configMapKeyRef:
+                  name: log-output-configmap
+                  key: configmap-message
           volumeMounts:
             - name: status
               mountPath: /shared
+            - name: config-volume
+              mountPath: /etc/configmap
