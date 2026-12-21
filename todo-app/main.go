@@ -11,21 +11,62 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 )
-
-const imageTTL = 10 * time.Minute
 
 //go:embed html/todo.html html/todo.css
 var pageFiles embed.FS
 
 var todoPage = template.Must(template.ParseFS(pageFiles, "html/todo.html"))
 
-func fetchTodos(ctx context.Context, client *http.Client, url string) ([]string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+type appConfig struct {
+	port              string
+	backendURL        string
+	imagePath         string
+	imageURL          string
+	imageTTL          time.Duration
+	backendTimeout    time.Duration
+	httpClientTimeout time.Duration
+	todoMaxLength     int
+}
+
+type todoPageData struct {
+	Todos     []string
+	MaxLength int
+}
+
+func mustEnv(key string) string {
+	v := os.Getenv(key)
+	if v == "" {
+		log.Fatalf("missing %s", key)
+	}
+	return v
+}
+
+func mustDuration(key string) time.Duration {
+	v := mustEnv(key)
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		log.Fatalf("invalid %s: %q", key, v)
+	}
+	return d
+}
+
+func mustInt(key string) int {
+	v := mustEnv(key)
+	n, err := strconv.Atoi(v)
+	if err != nil || n <= 0 {
+		log.Fatalf("invalid %s: %q", key, v)
+	}
+	return n
+}
+
+func fetchTodos(ctx context.Context, client *http.Client, backendURL string, timeout time.Duration) ([]string, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, backendURL, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -45,18 +86,27 @@ func fetchTodos(ctx context.Context, client *http.Client, url string) ([]string,
 	return todos, nil
 }
 
-func newApp(imagePath, backendURL string, client *http.Client) http.Handler {
-	cache := &imageCache{path: imagePath, client: client}
+func newApp(cfg appConfig, client *http.Client) http.Handler {
+	cache := &imageCache{
+		path:     cfg.imagePath,
+		imageURL: cfg.imageURL,
+		ttl:      cfg.imageTTL,
+		client:   client,
+	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
-		todos, err := fetchTodos(r.Context(), client, backendURL)
+		todos, err := fetchTodos(r.Context(), client, cfg.backendURL, cfg.backendTimeout)
 		if err != nil {
 			log.Printf("fetch todos: %v", err)
 			http.Error(w, "Todos unavailable", http.StatusBadGateway)
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		if err := todoPage.Execute(w, todos); err != nil {
+		data := todoPageData{
+			Todos:     todos,
+			MaxLength: cfg.todoMaxLength,
+		}
+		if err := todoPage.Execute(w, data); err != nil {
 			log.Printf("render todo page: %v", err)
 		}
 	})
@@ -69,9 +119,11 @@ func newApp(imagePath, backendURL string, client *http.Client) http.Handler {
 }
 
 type imageCache struct {
-	path   string
-	client *http.Client
-	mu     sync.Mutex
+	path     string
+	imageURL string
+	ttl      time.Duration
+	client   *http.Client
+	mu       sync.Mutex
 }
 
 func (cache *imageCache) serveHTTP(w http.ResponseWriter, r *http.Request) {
@@ -97,7 +149,7 @@ func (cache *imageCache) open() (*os.File, error) {
 		return nil, err
 	}
 	hasImage := err == nil
-	if !hasImage || time.Since(info.ModTime()) >= imageTTL {
+	if !hasImage || time.Since(info.ModTime()) >= cache.ttl {
 		if err := cache.refresh(); err != nil {
 			if !hasImage {
 				return nil, err
@@ -109,17 +161,17 @@ func (cache *imageCache) open() (*os.File, error) {
 }
 
 func (cache *imageCache) refresh() error {
-	url := fmt.Sprintf("https://picsum.photos/1200.jpg?random=%d", time.Now().UnixNano())
+	url := fmt.Sprintf("%s?random=%d", cache.imageURL, time.Now().UnixNano())
 	response, err := cache.client.Get(url)
 	if err != nil {
 		return err
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("Picsum returned HTTP %d", response.StatusCode)
+		return fmt.Errorf("image source returned HTTP %d", response.StatusCode)
 	}
 	if contentType := response.Header.Get("Content-Type"); contentType != "image/jpeg" {
-		return fmt.Errorf("Picsum returned content type %q", contentType)
+		return fmt.Errorf("image source returned content type %q", contentType)
 	}
 
 	if err := os.MkdirAll(filepath.Dir(cache.path), 0755); err != nil {
@@ -142,22 +194,23 @@ func (cache *imageCache) refresh() error {
 		return closeErr
 	}
 	if size == 0 {
-		return fmt.Errorf("Picsum returned an empty image")
+		return fmt.Errorf("image source returned an empty image")
 	}
 	return os.Rename(stagingPath, cache.path)
 }
 
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "5000"
+	cfg := appConfig{
+		port:              mustEnv("PORT"),
+		backendURL:        mustEnv("TODO_BACKEND_URL"),
+		imagePath:         mustEnv("IMAGE_PATH"),
+		imageURL:          mustEnv("IMAGE_URL"),
+		imageTTL:          mustDuration("IMAGE_TTL"),
+		backendTimeout:    mustDuration("BACKEND_TIMEOUT"),
+		httpClientTimeout: mustDuration("HTTP_CLIENT_TIMEOUT"),
+		todoMaxLength:     mustInt("TODO_MAX_LENGTH"),
 	}
-
-	backendURL := os.Getenv("TODO_BACKEND_URL")
-	if backendURL == "" {
-		backendURL = "http://localhost:3003/todos"
-	}
-	app := newApp("/todo-app-data/hourly.jpg", backendURL, &http.Client{Timeout: 10 * time.Second})
-	log.Printf("Server is running on port %s", port)
-	log.Fatal(http.ListenAndServe(":"+port, app))
+	app := newApp(cfg, &http.Client{Timeout: cfg.httpClientTimeout})
+	log.Printf("Server is running on port %s", cfg.port)
+	log.Fatal(http.ListenAndServe(":"+cfg.port, app))
 }

@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: todo-app-configmap
+  namespace: project
+data:
+  PORT: "3001"
+  TODO_BACKEND_URL: "http://todo-backend-svc:3457/todos"
+  IMAGE_PATH: "/todo-app-data/hourly.jpg"
+  IMAGE_URL: "https://picsum.photos/1200.jpg"
+  IMAGE_TTL: "10m"
+  BACKEND_TIMEOUT: "3s"
+  HTTP_CLIENT_TIMEOUT: "10s"
+  TODO_MAX_LENGTH: "140"

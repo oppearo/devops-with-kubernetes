@@ -11,13 +11,13 @@
     <h1>Todo App</h1>
     <img src="image.jpg" alt="Random photo from Lorem Picsum" width="1200" height="1200">
     <form class="todo-entry" method="post" action="/todos">
-      <input type="text" name="todo" required maxlength="140" aria-label="New todo (max 140 characters)"
-             placeholder="Enter a new todo (max 140 characters)">
+      <input type="text" name="todo" required maxlength="{{.MaxLength}}" aria-label="New todo (max {{.MaxLength}} characters)"
+             placeholder="Enter a new todo (max {{.MaxLength}} characters)">
       <button type="submit">Send</button>
     </form>
     <h2>Todos</h2>
     <ul>
-      {{range .}}
+      {{range .Todos}}
       <li>{{.}}</li>
       {{end}}
     </ul>

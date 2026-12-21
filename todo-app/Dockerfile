@@ -20,8 +20,4 @@ WORKDIR /
 
 COPY --from=builder /todo-app /todo-app
 
-ENV PORT=5000
-
-EXPOSE 5000
-
 CMD ["/todo-app"]

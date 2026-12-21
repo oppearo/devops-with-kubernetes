@@ -17,8 +17,8 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: oppearo/todo-backend-go@sha256:615ecee99c1f59f59554b82f767e86f19be4a3536b1485eb2c9587af4a850ba3
+          image: oppearo/todo-backend-go@sha256:d21a3e210bca7d42e16a68eb4716ed76e42b33e0c3fda70054618c897289f20e
           imagePullPolicy: IfNotPresent
-          env:
-            - name: PORT
-              value: "3003"
+          envFrom:
+            - configMapRef:
+                name: todo-backend-configmap
