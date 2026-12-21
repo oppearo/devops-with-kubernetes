@@ -22,4 +22,5 @@ This repository is for returning assignments for the MOOC.fi [DevOps with Kubern
 ### Chapter 3
 
 - [2.1.](https://github.com/oppearo/devops-with-kubernetes/tree/2.1/ping-pong)
-- [2.2.](https://github.com/oppearo/devops-with-kubernetes/tree/2.1/todo-backend)
+- [2.2.](https://github.com/oppearo/devops-with-kubernetes/tree/2.2/todo-backend)
+- [2.3.](https://github.com/oppearo/devops-with-kubernetes/tree/2.3/ping-pong)
