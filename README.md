@@ -27,4 +27,5 @@ This repository is for returning assignments for the MOOC.fi [DevOps with Kubern
 - [2.4.](https://github.com/oppearo/devops-with-kubernetes/tree/2.4/todo-backend)
 - [2.5.](https://github.com/oppearo/devops-with-kubernetes/tree/2.5/log-output)
 - [2.6.](https://github.com/oppearo/devops-with-kubernetes/tree/2.6/todo-backend)
+- [2.7.](https://github.com/oppearo/devops-with-kubernetes/tree/2.7/ping-pong)
 
