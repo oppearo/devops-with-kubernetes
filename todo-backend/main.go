@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -8,8 +9,10 @@ import (
 	"os"
 	"strconv"
 	"strings"
-	"sync"
 	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type backendConfig struct {
@@ -35,15 +38,25 @@ func mustInt(key string) int {
 	return n
 }
 
-func routes(cfg backendConfig) http.Handler {
-	var mu sync.Mutex
-	todos := []string{}
+func routes(cfg backendConfig, pool *pgxpool.Pool) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("GET /todos", func(w http.ResponseWriter, r *http.Request) {
-		mu.Lock()
-		items := todos
-		mu.Unlock()
+		rows, err := pool.Query(r.Context(), "SELECT content FROM todos ORDER BY id")
+		if err != nil {
+			log.Printf("query todos: %v", err)
+			http.Error(w, "Database error", http.StatusInternalServerError)
+			return
+		}
+		items, err := pgx.CollectRows(rows, pgx.RowTo[string])
+		if err != nil {
+			log.Printf("collect todos: %v", err)
+			http.Error(w, "Database error", http.StatusInternalServerError)
+			return
+		}
+		if items == nil {
+			items = []string{}
+		}
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(items)
@@ -61,9 +74,11 @@ func routes(cfg backendConfig) http.Handler {
 			return
 		}
 
-		mu.Lock()
-		todos = append(todos, todo)
-		mu.Unlock()
+		if _, err := pool.Exec(r.Context(), "INSERT INTO todos (content) VALUES ($1)", todo); err != nil {
+			log.Printf("insert todo: %v", err)
+			http.Error(w, "Database error", http.StatusInternalServerError)
+			return
+		}
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 	})
 	return mux
@@ -75,6 +90,25 @@ func main() {
 		todoMaxLength: mustInt("TODO_MAX_LENGTH"),
 		maxBodyBytes:  int64(mustInt("MAX_BODY_BYTES")),
 	}
+
+	ctx := context.Background()
+	// Reads PGHOST, PGPORT, PGUSER, PGPASSWORD, PGDATABASE automatically
+	pool, err := pgxpool.New(ctx, "")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer pool.Close()
+
+	_, err = pool.Exec(ctx, `
+		CREATE TABLE IF NOT EXISTS todos (
+			id SERIAL PRIMARY KEY,
+			content TEXT NOT NULL
+		);
+	`)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	log.Printf("Server is running on port %s", cfg.port)
-	log.Fatal(http.ListenAndServe(":"+cfg.port, routes(cfg)))
+	log.Fatal(http.ListenAndServe(":"+cfg.port, routes(cfg, pool)))
 }

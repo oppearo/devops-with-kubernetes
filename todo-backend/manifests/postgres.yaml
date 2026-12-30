@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: todo-pg-stset
+  namespace: project
+spec:
+  serviceName: todo-pg-svc
+  replicas: 1
+  selector:
+    matchLabels:
+      app: todo-pg
+  template:
+    metadata:
+      labels:
+        app: todo-pg
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18
+          ports:
+            - name: postgres
+              containerPort: 5432
+          volumeMounts:
+            - mountPath: /var/lib/postgresql
+              name: todo-pg-storage
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: todo-backend-configmap
+                  key: PGUSER
+  volumeClaimTemplates:
+    - metadata:
+        name: todo-pg-storage
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 500Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-pg-svc
+  namespace: project
+  labels:
+    app: postgres
+spec:
+  clusterIP: None
+  selector:
+    app: todo-pg
+  ports:
+  - port: 5432
+    name: postgres

@@ -17,8 +17,28 @@ spec:
     spec:
       containers:
         - name: todo-backend
-          image: oppearo/todo-backend-go@sha256:d21a3e210bca7d42e16a68eb4716ed76e42b33e0c3fda70054618c897289f20e
+          image: oppearo/todo-backend-go@sha256:dd6be0d004efecbf671b3ff00507113b5834530454a5498b467c401586ceaad9
           imagePullPolicy: IfNotPresent
           envFrom:
             - configMapRef:
                 name: todo-backend-configmap
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: POSTGRES_PASSWORD
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-backend-svc
+  namespace: project
+spec:
+  type: ClusterIP
+  selector:
+    app: todo-backend
+  ports:
+    - port: 3457
+      protocol: TCP
+      targetPort: 3003

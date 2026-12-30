@@ -7,3 +7,6 @@ data:
   PORT: "3003"
   TODO_MAX_LENGTH: "140"
   MAX_BODY_BYTES: "4096"
+  PGHOST: todo-pg-svc
+  PGUSER: todo-app-postgres
+  PGPORT: "5432"
