@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: pg-stset
+  namespace: exercises
+spec:
+  serviceName: ping-pong-pg-svc
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ping-pong-pg
+  template:
+    metadata:
+      labels:
+        app: ping-pong-pg
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:18
+          ports:
+            - name: postgres
+              containerPort: 5432
+          volumeMounts:
+            - mountPath: /var/lib/postgresql/data
+              name: ping-pong-pg-storage
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-password
+                  key: POSTGRES_PASSWORD
+  volumeClaimTemplates:
+    - metadata:
+        name: ping-pong-pg-storage
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: local-path
+        resources:
+          requests:
+            storage: 500Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ping-pong-pg-svc
+  namespace: exercises
+  labels:
+    app: postgres
+spec:
+  clusterIP: None
+  selector:
+    app: ping-pong-pg
+  ports:
+  - port: 5432
+    name: postgres
